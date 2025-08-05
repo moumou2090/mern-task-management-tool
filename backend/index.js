@@ -10,8 +10,8 @@ const app = express();
 const PORT = process.env.PORT || 8000;
 const CLIENT_URL_STRING = process.env.CLIENT_URL || 'http://localhost:3000';
 
-const allowedDomains = CLIENT_URL_STRING.split(', ');
-console.log(allowedDomains);
+const allowedDomains = CLIENT_URL_STRING.split(',').map(s => s.trim());
+console.log('Allowed domains:', allowedDomains);
 
 // middleware
 app.use(
@@ -21,8 +21,8 @@ app.use(
       // bypass the requests with no origin (like curl requests, mobile apps, etc )
       if (!origin) return callback(null, true);
 
-      if (allowedDomains.indexOf(origin) === -1) {
-        const msg = `This site ${origin} does not have an access. Only specific domains are allowed to access it.`;
+      if (!allowedDomains.includes(origin)) {
+        const msg = `This site ${origin} does not have access. Only specific domains are allowed to access it.`;
         return callback(new Error(msg), false);
       }
       return callback(null, true);
@@ -37,7 +37,7 @@ app.use(cookieParser());
 app.use('/api', allRoutes);
 
 // error handler
-app.use((err, req, res) => {
+app.use((err, req, res, next) => {
   const status = err.statusCode || 500;
   const message = err.message || 'Internal Server Error';
   res.status(status).json({ message, stack: err.stack });
@@ -48,7 +48,7 @@ const connectDB = async () => {
     await mongoose.connect(process.env.DB_CONNECTION_STRING);
     console.log('MongoDB Connected');
   } catch (err) {
-    console.log(err);
+    console.error('MongoDB connection error:', err);
     process.exit(1);
   }
 };

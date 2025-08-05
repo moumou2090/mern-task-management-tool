@@ -1,9 +1,14 @@
 import User from '../models/User.js';
 
 export const createUser = async (req, res, next) => {
+  const { name, email, password } = req.body;
+  if (!name || !email || !password) {
+    return res.status(400).json({ message: 'Name, email, and password are required' });
+  }
   try {
-    const user = new User(req.body);
-    const newUser = await user.save().select('name user');
+    const user = new User({ name, email, password });
+    const savedUser = await user.save();
+    const newUser = await User.findById(savedUser._id).select('name email');
     res.status(201).json(newUser);
   } catch (err) {
     next(err);
@@ -22,6 +27,7 @@ export const getAllUsers = async (req, res, next) => {
 export const getUser = async (req, res, next) => {
   try {
     const user = await User.findById(req.user.id).select('name email');
+    if (!user) return res.status(404).json({ message: 'User not found' });
     res.status(200).json(user);
   } catch (err) {
     next(err);
@@ -40,6 +46,7 @@ export const updateUser = async (req, res, next) => {
         new: true,
       },
     ).select('name email');
+    if (!updatedUser) return res.status(404).json({ message: 'User not found' });
     res.status(200).json(updatedUser);
   } catch (err) {
     next(err);
@@ -50,6 +57,7 @@ export const getUserInfo = async (req, res, next) => {
   try {
     const data = await User.findById(req.user.id)
       .select('name email tasks');
+    if (!data) return res.status(404).json({ message: 'User not found' });
     res.status(200).json(data);
   } catch (err) {
     next(err);
